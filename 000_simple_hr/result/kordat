@@ -1,0 +1,104 @@
+restart = 0;
+title = 'vd.035.004';
+dt_max = 0.01;
+dt_out = 0.1;
+fin_tim = 20;
+nwsp_dat='../../nwsp_dat';
+ngas = 'h2o,n2,o2';
+
+_t0C = 273.15;
+_MPa = 1.e6;
+
+_sensor(1:20) = 0.;
+
+MAIN:
+
+LAYOUT
+  ! Вход и выход у трубы
+  BVOL_T1 - CH1/i;
+  CH1/o - BVOL_T2;
+  
+  ! Дроссель ровно посередине, между ячейкой 1 и ячейкой 2
+  CH1(1) - LR1;
+  LR1 - CH1(2);
+END
+
+CALL _Ch;
+CALL _Lr;
+CALL _Bv;
+
+set calc_sensor;
+
+OUT _Out;
+END
+
+! --- ДАННЫЕ ТРУБЫ ---
+DATA _Ch
+  MDL = 'CH';
+  ELS = 1;
+  IF(NV==1) THEN
+    N = 2;               ! Две ячейки
+    S = 0.7854*(0.025**2);
+    TYPE = 0;
+    PR = 3.1415927*0.025;
+    DZ = 1.0/2;          
+    DH = 0.;
+    ROU = 0.;            ! Отключаем трение о стенки
+    JIN = 0.;            ! Отключаем потери на входе
+    JOU = 0.;            ! Отключаем потери на выходе
+    
+    P = 1.1*_MPa;
+    T(1,1:N) = 20.+_t0C;
+    T(2,1:N) = ws1p1(2,'P',1.1*_MPa,2); 
+    
+    VOID = 0.;
+    XNG(1,1:N) = 0.; XNG(2,1:N) = 0.; XNG(3,1:N) = 0.757; XNG(4,1:N) = 0.243;
+  ENDIF
+END
+
+! --- ДРОССЕЛЬ (МЕСТНОЕ СОПРОТИВЛЕНИЕ) ---
+DATA _Lr
+  MDL = 'LR';
+  ELS = 1;
+  IF(NV==1) THEN
+    CSI1 = 3.5;       ! Половина от 7
+    CSI2 = 3.5;       ! Вторая половина от 7 (в сумме 7)
+  ENDIF
+END
+
+! --- ГРАНИЧНЫЕ УСЛОВИЯ ---
+DATA _Bv
+  MDL = 'BVOL_T';
+  ELS = 1,2;
+  IF(NV==1) THEN
+    P = 1.1*_MPa;        ! Вход 1.1 МПа
+    VOID = 0.;
+    T(1) = 20.+_t0C;     
+    T(2) = ws1p1(2,'P',1.1*_MPa,2); 
+    XNG(1:4) = 0.;
+  ENDIF
+  IF(NV==2) THEN
+    P = 1.0*_MPa;        ! Выход 1.0 МПа
+    VOID = 0.;
+    T(1) = 20.+_t0C;
+    T(2) = ws1p1(2,'P',1.0*_MPa,2);
+    XNG(1:4) = 0.;
+  ENDIF
+END
+
+! --- РАСЧЕТ РАСХОДА ---
+EVENT calc_sensor
+  type = REG;
+  replace = 1;
+  turn_on = 1;
+  IF first THEN
+    first = 0;
+  ENDIF
+  _sensor(1) = W.CH1(1,1) * S.CH1(1) * DEN.CH1(1,1); 
+  _sensor(2) = P.CH1(1);
+END
+
+! --- ВЫВОД ---
+OUTPUT _Out
+  WRITE DT, _sensor(1), _sensor(2);
+END

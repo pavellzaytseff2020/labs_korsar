@@ -1,0 +1,226 @@
+ 00001 restart = 0;
+ 00002 title = 'vd.035.004';
+ 00003 dt_max = 0.01;
+ 00004 dt_out = 0.1;
+ 00005 fin_tim = 20;
+ 00006 nwsp_dat='../../nwsp_dat';
+ 00007 ngas = 'h2o,n2,o2';
+ 00008 
+ 00009 _t0C = 273.15;
+ 00010 _MPa = 1.e6;
+ 00011 
+ 00012 _sensor(1:20) = 0.;
+ 00013 
+ 00014 MAIN:
+ 00015 
+ 00016 LAYOUT
+ 00017   ! Вход и выход у трубы
+ 00018   BVOL_T1 - CH1/i;
+ 00019   CH1/o - BVOL_T2;
+ 00020 
+ 00021   ! Дроссель ровно посередине, между ячейкой 1 и ячейкой 2
+ 00022   CH1(1) - LR1;
+ 00023   LR1 - CH1(2);
+ 00024 END
+ 00025 
+ 00026 CALL _Ch;
+ 00027 CALL _Lr;
+ 00028 CALL _Bv;
+ 00029 
+ 00030 set calc_sensor;
+ 00031 
+ 00032 OUT _Out;
+ 00033 END
+ 00034 
+ 00035 ! --- ДАННЫЕ ТРУБЫ ---
+ 00036 DATA _Ch
+ 00037   MDL = 'CH';
+ 00038   ELS = 1;
+ 00039   IF(NV==1) THEN
+ 00040     N = 2;               ! Две ячейки
+ 00041     S = 0.7854*(0.025**2);
+ 00042     TYPE = 0;
+ 00043     PR = 3.1415927*0.025;
+ 00044     DZ = 1.0/2;
+ 00045     DH = 0.;
+ 00046     ROU = 0.;            ! Отключаем трение о стенки
+ 00047     JIN = 0.;            ! Отключаем потери на входе
+ 00048     JOU = 0.;            ! Отключаем потери на выходе
+ 00049 
+ 00050     P = 1.1*_MPa;
+ 00051     T(1,1:N) = 20.+_t0C;
+ 00052     T(2,1:N) = ws1p1(2,'P',1.1*_MPa,2);
+ 00053 
+ 00054     VOID = 0.;
+ 00055 
+     XNG(1,1:N) = 0.; XNG(2,1:N) = 0.; XNG(3,1:N) = 0.757; XNG(4,1:N) = 0.243;
+ 00056   ENDIF
+ 00057 END
+ 00058 
+ 00059 ! --- ДРОССЕЛЬ (МЕСТНОЕ СОПРОТИВЛЕНИЕ) ---
+ 00060 DATA _Lr
+ 00061   MDL = 'LR';
+ 00062   ELS = 1;
+ 00063   IF(NV==1) THEN
+ 00064     CSI1 = 3.5;       ! Половина от 7
+ 00065     CSI2 = 3.5;       ! Вторая половина от 7 (в сумме 7)
+ 00066   ENDIF
+ 00067 END
+ 00068 
+ 00069 ! --- ГРАНИЧНЫЕ УСЛОВИЯ ---
+ 00070 DATA _Bv
+ 00071   MDL = 'BVOL_T';
+ 00072   ELS = 1,2;
+ 00073   IF(NV==1) THEN
+ 00074     P = 1.1*_MPa;        ! Вход 1.1 МПа
+ 00075     VOID = 0.;
+ 00076     T(1) = 20.+_t0C;
+ 00077     T(2) = ws1p1(2,'P',1.1*_MPa,2);
+ 00078     XNG(1:4) = 0.;
+ 00079   ENDIF
+ 00080   IF(NV==2) THEN
+ 00081     P = 1.0*_MPa;        ! Выход 1.0 МПа
+ 00082     VOID = 0.;
+ 00083     T(1) = 20.+_t0C;
+ 00084     T(2) = ws1p1(2,'P',1.0*_MPa,2);
+ 00085     XNG(1:4) = 0.;
+ 00086   ENDIF
+ 00087 END
+ 00088 
+ 00089 ! --- РАСЧЕТ РАСХОДА ---
+ 00090 EVENT calc_sensor
+ 00091   type = REG;
+ 00092   replace = 1;
+ 00093   turn_on = 1;
+ 00094   IF first THEN
+ 00095     first = 0;
+ 00096   ENDIF
+ 00097   _sensor(1) = W.CH1(1,1) * S.CH1(1) * DEN.CH1(1,1);
+ 00098   _sensor(2) = P.CH1(1);
+ 00099 END
+ 00100 
+ 00101 ! --- ВЫВОД ---
+ 00102 OUTPUT _Out
+ 00103   WRITE DT, _sensor(1), _sensor(2);
+ 00104 END
+  
+ %inf- DATA _CH Default value of XB.CH1 = 0.000000000E+00
+ %inf- DATA _CH Default value of MBW.CH1 = 0.000000000E+00
+ %inf- DATA _CH Default value of SRE.CH1 = 1.000000000E+00
+ %inf- DATA _CH Default value of AOUAS.CH1 = 1.000000000E+00
+ %inf- DATA _CH Default value of NE.CH1 = 1
+ %inf- DATA _CH Default value of XNF.CH1 = 0.000000000E+00
+ %inf- DATA _CH Default value of PROC.CH1 = 0
+ %inf- DATA _LR Default value of DHOLE.LR1 = 0.000000000E+00
+ %inf- DATA _LR Default value of SHOLE.LR1 = 0.000000000E+00
+ %inf- DATA _BV Default value of XB.BVOL_T1 = 0.000000000E+00
+ %inf- DATA _BV Default value of XNF.BVOL_T1 = 0.000000000E+00
+ %inf- DATA _BV Default value of XB.BVOL_T2 = 0.000000000E+00
+ %inf- DATA _BV Default value of XNF.BVOL_T2 = 0.000000000E+00
+ %inf- MAIN proc. Default value of DT_SAV is 0.000000000E+00
+ %inf- MAIN proc. Default value of APPEND_SAV is 1
+ %inf- MAIN proc. Default value of LOCAL_ERR is 1.000000000E-04
+ %inf- MAIN proc. Default value of APPEND_RES is 1
+ %inf- MAIN proc. Default value of DT_DIAG is 0.000000000E+00
+  
+ %inf- List of parameters that will be written into <korres>
+ DT _SENSOR(1) _SENSOR(2)
+  
+ %inf- NGAS = "N2,H2O,O2"
+  
+ %inf- List of EVENTs that will be processed at run time
+ CALC_SENSOR
+  
+  
+ Usage of space: Keys, Descriptors, Notkeys, Events, Output, Layout
+ Used   space:   0.09%    1.21%     12.70%    9.00%   0.38%   4.55%
+  
+ %inf- Total number of elements in scheme is 4:
+         CH         - 1 ( 2 volumes )
+         BVOL_T     - 2
+         LR         - 1
+       CH+COL cells - 2
+  
+  
+ %inf- WS properties type: non-spline
+  
+ Usage of space for Keys with integer work arrays:   0.09%
+ Usage of space for Keys with real work arrays:      0.10%
+ %inf- Number of single volumes  : 2
+ %inf-                  in  CHs  : 2
+ %inf-                  in COLs  : 0
+ %inf- Number of single junctions: 3
+ %inf- NOPT:  1 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 0 0
+ %inf- S2-saving full. Length = 878
+  
+ +++++++++ Starting time
+ %inf- Problem time = 1.008382070E+00 Step = 1.000000000E-02
+ ----- No divisions of DT occured in CH-s because of "Cour > C_max"
+ ----- No divisions of DT occured in CH-s because of "DisM > D_max"
+ ----- No divisions of DT occured in CH-s because of "DEnt > DE_max"
+ CH1       : nP=3.000000000E+00 nMEPV=3.000000000E+00 kDTM=0.000000000E+00
+ ----- No divisions of DT occured in CH-s because of "DVel > DV_max"
+ %inf- Elements that forbid the increase of step
+ CH1       : nP=2.000000000E+00 nMEPVC=2.000000000E+00
+ %inf- Gen_aSt = 1.000000000E-02 N_lim = 0.000000000E+00 eS= 1.000000000E-02
+ %inf- Interval 0.000000000E+00:1.008382070E+00 Av.step =    7.816915270E-03
+       N of accepted steps 1.290000000E+02 Eff_average_step= 9.916876052E-05
+       Other:kBvg=0.000000000E+00 kTiWd=0.000000000E+00 k2g=0.000000000E+00
+             kHCS=0.000000000E+00 kCour=0.000000000E+00 Sum=0.000000000E+00
+       N_rej_step_by_MEPV = 3.000000000E+00 N_rej_steps = 3.000000000E+00
+ %inf- Escaped(+)/entered(-) mass: Ms = 1.915863695E-05
+       Initial mass (at TAU=0)   : M0 = 4.902733898E-01
+       Current mass (current TAU): Mc = 4.902542311E-01
+       (Mc + Ms - M0) / M0 = -4.803113111E-12
+       (Mc + Ms - M0) / Mc = -4.803300812E-12
+ %inf- Escaped(+)/entered(-) enthalpy: Hs = -2.182657164E+01
+       Initial enthalpy (at TAU=0)   : H0 = 4.162127155E+04
+       Current enthalpy (current TAU): Hc = 4.164309812E+04
+       (Hc + Hs - H0) / H0 = 4.630563260E-11
+       (Hc + Hs - H0) / Hc = 4.628136223E-11
+ %inf- Noncond. components in gas and water phases:
+ %inf- Escaped(+)/entered(-) mass: Ms = 9.511696552E-18
+       Initial mass (at TAU=0)   : M0 = 0.000000000E+00
+       Current mass (current TAU): Mc = 1.133597284E-18
+       (Mc + Ms - M0) = 1.064529384E-17
+ %inf- Noncond. components in water phase:
+ %inf- Escaped(+)/entered(-) mass: Ms = -9.748673375E-33
+       Initial mass (at TAU=0)   : M0 = 0.000000000E+00
+       Current mass (current TAU): Mc = 9.748673375E-33
+       (Mc + Ms - M0) = 5.460137571E-46
+ --------- Starting time
+  
+  
+ %inf- Problem time = 2.000838207E+01 Step = 1.000000000E-02
+ ----- No divisions of DT occured in CH-s because of "Cour > C_max"
+ ----- No divisions of DT occured in CH-s because of "DisM > D_max"
+ ----- No divisions of DT occured in CH-s because of "DEnt > DE_max"
+ ----- No divisions of DT occured in CH-s because of "D_Pr > DP_max"
+ ----- No divisions of DT occured in CH-s because of "DVel > DV_max"
+ %inf- Gen_aSt = 1.000000000E-02 N_lim = 0.000000000E+00 eS= 1.000000000E-02
+ %inf- Interval 1.008382070E+00:2.000838207E+01 Av.step =    9.994739611E-03
+       N of accepted steps 1.901000000E+03 Eff_average_step= 1.000526316E-02
+       Other:kBvg=0.000000000E+00 kTiWd=0.000000000E+00 k2g=0.000000000E+00
+             kHCS=0.000000000E+00 kCour=0.000000000E+00 Sum=0.000000000E+00
+       N_rej_step_by_MEPV = 0.000000000E+00 N_rej_steps = 0.000000000E+00
+ %inf- Escaped(+)/entered(-) mass: Ms = 1.915927415E-05
+       Initial mass (at TAU=0)   : M0 = 4.902733898E-01
+       Current mass (current TAU): Mc = 4.902542305E-01
+       (Mc + Ms - M0) / M0 = 6.408528844E-14
+       (Mc + Ms - M0) / Mc = 6.408779291E-14
+ %inf- Escaped(+)/entered(-) enthalpy: Hs = -2.183880446E+01
+       Initial enthalpy (at TAU=0)   : H0 = 4.162127155E+04
+       Current enthalpy (current TAU): Hc = 4.164311036E+04
+       (Hc + Hs - H0) / H0 = 4.985382097E-11
+       (Hc + Hs - H0) / Hc = 4.982767624E-11
+ %inf- Noncond. components in gas and water phases:
+ %inf- Escaped(+)/entered(-) mass: Ms = 2.655240330E-16
+       Initial mass (at TAU=0)   : M0 = 0.000000000E+00
+       Current mass (current TAU): Mc = 2.457331698E-18
+       (Mc + Ms - M0) = 2.679813647E-16
+ %inf- Noncond. components in water phase:
+ %inf- Escaped(+)/entered(-) mass: Ms = -2.406135841E-32
+       Initial mass (at TAU=0)   : M0 = 0.000000000E+00
+       Current mass (current TAU): Mc = 2.406135841E-32
+       (Mc + Ms - M0) = 5.594246213E-45
+ %inf- KORSAR terminated: TAU >= FIN_TIM

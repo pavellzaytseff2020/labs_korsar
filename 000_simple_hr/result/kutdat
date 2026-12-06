@@ -1,0 +1,16 @@
+FORMAT = 4;
+
+MAIN:
+BEGIN
+  IF TAU == 0 THEN GOTO A ENDIF
+  OUT _sensor_1.dat
+  A: END
+END
+
+OUTPUT _sensor_1.dat
+  IF FIRST THEN
+    FIRST = 0;
+    WRITE1 'TAU','d1','d2';
+  ENDIF
+  WRITE TAU, _sensor(1), _sensor(2);
+END

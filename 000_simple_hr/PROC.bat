@@ -12,7 +12,7 @@ rem     Выходные файлы обработки, имеющие расш�
 rem     ******************
 
 rem set korpath=d:\DISK\Projects\KorsarPro\KORSAR-MT.exe
-set kutpath=%~dp0..\kutil.exe
+set kutpath=%~dp0..\kutil2.exe
 
 rem проверка наличия аргументов
 if -%1-==-- (
