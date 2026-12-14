@@ -1,3 +1,0 @@
-Starting KORSAR 06.12.2026 13:36:42,55  
-Source directory: task  
-Finishing KORSAR 06.12.2026 13:36:42,85  
